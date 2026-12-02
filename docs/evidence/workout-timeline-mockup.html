@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workout progress · Interactive mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111311; color: #f4f5ef; }
+  body { margin: 0; }
+  main { max-width: 520px; margin: auto; padding: 32px 20px 48px; }
+  header, .section-head, .session, .goal { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.05; letter-spacing: -.055em; }
+  h2 { font-size: 19px; letter-spacing: -.02em; }
+  .sub { color: #b3b9ac; font-size: 13px; }
+  header .sub { text-align: right; }
+  .panel { padding: 18px; background: #1b1f1a; border: 1px solid #30362d; border-radius: 20px; margin-top: 22px; }
+  .section-head { flex-wrap: wrap; }
+  select, button { color: inherit; font: inherit; }
+  select { border: 1px solid #424a3e; border-radius: 9px; padding: 7px; background: #252a24; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+  .metrics button { border: 1px solid #424a3e; background: transparent; padding: 6px 10px; border-radius: 18px; font-size: 13px; cursor: pointer; }
+  .metrics [aria-pressed="true"] { background: #d3fa87; border-color: #d3fa87; color: #182109; font-weight: 650; }
+  .readout { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; min-height: 34px; }
+  .readout strong { font-size: 25px; letter-spacing: -.04em; }
+  .chart { margin: 10px 0 0 40px; }
+  .plot { position: relative; height: 114px; border-block: 1px solid #394335; background: linear-gradient(#394335, #394335) center / 100% 1px no-repeat; }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .ticks span { position: absolute; left: -10px; transform: translate(-100%, -50%); font-size: 11px; color: #b3b9ac; white-space: nowrap; }
+  .point { width: 36px; height: 36px; border: 0; border-radius: 50%; transform: translate(-50%, -50%); position: absolute; cursor: pointer; background: transparent; display: grid; place-items: center; }
+  .point::before { content: ''; width: 9px; height: 9px; background: #d3fa87; border-radius: 50%; }
+  .point[aria-pressed="true"]::before { box-shadow: 0 0 0 4px #4c6032; }
+  .dates { display: flex; justify-content: space-between; margin-top: 10px; }
+  :focus-visible { outline: 2px solid #d3fa87; outline-offset: 3px; }
+  .goal { margin: 15px 0 26px; background: #282f21; padding: 13px 16px; border-radius: 12px; }
+  .goal strong { text-align: right; }
+  .timeline { margin-top: 10px; }
+  details { border-bottom: 1px solid #30362d; }
+  summary { list-style: none; cursor: pointer; padding: 12px 0; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: #b3b9ac; }
+  details[open] summary::after { content: '−'; }
+  .session > div { flex: 1; }
+  .session .sub { margin-top: 3px; }
+  .session strong { font-variant-numeric: tabular-nums; }
+  .set-list { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 12px; padding: 0; list-style: none; }
+  .set-list li { padding: 5px 8px; background: #252a24; border-radius: 6px; font-size: 13px; }
+</style>
+<main>
+  <header><h1>Workout progress</h1><span class="sub">Sample data</span></header>
+  <section class="panel" aria-labelledby="trend-title">
+    <div class="section-head">
+      <h2 id="trend-title">Exercise trend</h2>
+      <select id="exercise" aria-label="Exercise"><option>Bench press</option><option>Squat</option></select>
+    </div>
+    <div class="metrics" aria-label="Trend metric" role="group">
+      <button type="button" data-metric="volume" aria-pressed="true">Total volume</button>
+      <button type="button" data-metric="load" aria-pressed="false">Heaviest set</button>
+    </div>
+    <div class="readout" aria-live="polite"><strong id="value"></strong><span class="sub" id="comparison"></span></div>
+    <div class="chart" aria-label="Six weekly sessions">
+      <div class="plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#d3fa87" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>
+        <div class="ticks" aria-hidden="true"></div>
+        <div id="points" role="group" aria-label="Select a session"></div>
+      </div>
+      <div class="dates sub"><span>27 Oct</span><span>1 Dec</span></div>
+    </div>
+  </section>
+  <div class="goal"><span class="sub">Next week’s target · 8 Dec</span><strong id="goal"></strong></div>
+  <section aria-labelledby="history-title">
+    <h2 id="history-title">Workout timeline</h2>
+    <div class="timeline" id="timeline"></div>
+  </section>
+</main>
+<script>
+  const days = ['27 Oct', '3 Nov', '10 Nov', '17 Nov', '24 Nov', '1 Dec'];
+  const exercises = {
+    'Bench press': { loads: [40, 40, 42.5, 42.5, 42.5, 45], reps: [[8,8,7], [8,8,8], [8,8,7], [7,6,5], [8,8,8], [8,8,7]], target: 45 },
+    'Squat': { loads: [55, 57.5, 57.5, 57.5, 60, 60], reps: [[8,8,8], [8,8,7], [8,8,8], [7,7,5], [8,8,7], [8,8,8]], target: 62.5 }
+  };
+  const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
+  const exercise = document.querySelector('#exercise');
+  const points = document.querySelector('#points');
+  const buttons = [...document.querySelectorAll('[data-metric]')];
+  const latest = days.length - 1;
+  let selected = latest;
+  let metric = 'volume';
+
+  function render(focusPoint = false) {
+    const workout = exercises[exercise.value];
+    const values = workout.loads.map((load, index) => metric === 'load' ? load : load * workout.reps[index].reduce((sum, reps) => sum + reps, 0));
+    const step = metric === 'load' ? 2.5 : 100;
+    const lower = Math.floor((Math.min(...values) - step / 5) / step) * step;
+    const upper = Math.ceil((Math.max(...values) + step / 5) / step) * step;
+    const coordinates = values.map((value, index) => [5 + index * 90 / latest, 100 * (upper - value) / (upper - lower)]);
+    document.querySelector('polyline').setAttribute('points', coordinates.map(pair => pair.join(',')).join(' '));
+    document.querySelector('.ticks').innerHTML = [upper, (upper + lower) / 2, lower].map((value, index) => `<span style="top:${index * 50}%">${number.format(value)}</span>`).join('');
+    document.querySelector('#value').textContent = `${number.format(values[selected])} kg`;
+    const delta = values[selected] - values[selected - 1];
+    const change = Number.isNaN(delta) ? 'First session' : delta === 0 ? 'Same as last session' : `${delta > 0 ? '+' : '−'}${number.format(Math.abs(delta))} kg vs last session`;
+    document.querySelector('#comparison').textContent = `${days[selected]} · ${change}`;
+    points.innerHTML = coordinates.map(([x, y], index) => `<button type="button" class="point" data-index="${index}" style="left:${x}%;top:${y}%" aria-pressed="${selected === index}" aria-label="${days[index]}, ${number.format(values[index])} kilograms"></button>`).join('');
+    document.querySelector('#goal').textContent = `${workout.target} kg · 3 × 8 reps`;
+    document.querySelector('#timeline').innerHTML = days.map((day, index) => {
+      const reps = workout.reps[index];
+      const load = workout.loads[index];
+      const total = reps.reduce((sum, count) => sum + count, 0) * load;
+      return `<details ${selected === index ? 'open' : ''}><summary class="session"><div>${day}<p class="sub">${reps.length} sets · ${number.format(total)} kg total volume</p></div><strong>${load} kg</strong></summary><ul class="set-list">${reps.map((count, setIndex) => `<li>Set ${setIndex + 1} · ${load} kg × ${count}</li>`).join('')}</ul></details>`;
+    }).reverse().join('');
+    if (focusPoint) points.children[selected].focus();
+  }
+
+  points.addEventListener('click', event => {
+    const point = event.target.closest('button');
+    if (!point) return;
+    selected = Number(point.dataset.index);
+    render(true);
+  });
+  exercise.addEventListener('change', () => {
+    selected = latest;
+    render();
+  });
+  buttons.forEach(button => button.addEventListener('click', () => {
+    metric = button.dataset.metric;
+    buttons.forEach(option => option.setAttribute('aria-pressed', option === button));
+    render();
+  }));
+  render();
+</script>
+</html>
