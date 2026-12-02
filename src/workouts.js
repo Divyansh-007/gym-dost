@@ -8,7 +8,7 @@ function formNumber(value, syntax) {
 }
 
 function positiveInteger(value, label) {
-  const number = formNumber(value, /^\d+$/);
+  const number = formNumber(value, /^\d+(?:\.0+)?$/);
   if (!Number.isSafeInteger(number) || number < 1) {
     throw new RangeError(`${label} must be a positive whole number.`);
   }

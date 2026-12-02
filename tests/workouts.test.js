@@ -38,6 +38,18 @@ test('rejects fractional and nondecimal rep text before conversion', () => {
   }
 });
 
+test('accepts decimal reps with an all-zero fractional part', () => {
+  assert.deepEqual(validateSet({ kg: '45', reps: '8.0' }), { kg: 45, reps: 8 });
+  assert.deepEqual(validateSet({ kg: '45', reps: '08.000' }), { kg: 45, reps: 8 });
+});
+
+test('accepts a decimal target set count with an all-zero fractional part', () => {
+  const workouts = [workout('a', '2026-12-02')];
+  const sets = [set('s1', 'a', 45, 8), set('s2', 'a', 45, 8), set('s3', 'a', 45, 8)];
+  assert.equal(targetStatus({ ...target, sets: '3.000' }, workouts, sets, '2026-12-02'), 'achieved');
+  assert.throws(() => targetStatus({ ...target, sets: '3.0000000000000001' }, workouts, sets, '2026-12-02'), RangeError);
+});
+
 test('rejects unsafe integer weights, reps, and target set counts', () => {
   const unsafe = '9007199254740993';
 
