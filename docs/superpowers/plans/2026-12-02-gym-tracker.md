@@ -1,4 +1,4 @@
-# Gym Tracker Implementation Plan
+# Gym Dost Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task by task. Checklist items track implementation.
 

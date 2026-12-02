@@ -1,6 +1,6 @@
 # Codex Evidence Pack
 
-The project helps lifters answer two questions when they return to the gym. What did I do last time, and am I moving toward this week's target?
+Gym Dost helps lifters answer two questions when they return to the gym. What did I do last time, and am I moving toward this week's target?
 
 **Session metadata.** The initial chat used Codex in the GPT-6 family. The exact model label and reasoning effort for those turns and the inherited reviewer settings were unavailable. Future entries will record the displayed model and effort when observable, along with the reason for that choice. Stage descriptions summarize the user's requests.
 

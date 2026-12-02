@@ -1,4 +1,4 @@
-# Gym tracker contributor instructions
+# Gym Dost contributor instructions
 
 Read the [product design](docs/superpowers/specs/2026-12-02-gym-tracker-design.md) and [implementation plan](docs/superpowers/plans/2026-12-02-gym-tracker.md) before changing product behavior.
 

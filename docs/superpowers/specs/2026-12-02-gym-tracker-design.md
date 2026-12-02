@@ -1,4 +1,4 @@
-# Gym tracker PWA design
+# Gym Dost PWA design
 
 ## Intent
 
