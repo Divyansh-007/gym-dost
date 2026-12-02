@@ -25,6 +25,32 @@ test('rejects missing, zero, negative, fractional, and non-finite reps', () => {
   }
 });
 
+test('rejects negative and nondecimal weight text before conversion', () => {
+  for (const kg of ['-1e-324', '0x20', '0b1000']) {
+    assert.throws(() => validateSet({ kg, reps: 8 }), RangeError, kg);
+  }
+  assert.deepEqual(validateSet({ kg: '.5', reps: '08' }), { kg: 0.5, reps: 8 });
+});
+
+test('rejects fractional and nondecimal rep text before conversion', () => {
+  for (const reps of ['8.0000000000000001', '0x20', '0b1000']) {
+    assert.throws(() => validateSet({ kg: 45, reps }), RangeError, reps);
+  }
+});
+
+test('rejects unsafe integer weights, reps, and target set counts', () => {
+  const unsafe = '9007199254740993';
+
+  assert.throws(() => validateSet({ kg: unsafe, reps: 8 }), RangeError);
+  assert.throws(() => validateSet({ kg: 45, reps: unsafe }), RangeError);
+  assert.throws(() => validateSet({ kg: 45, reps: Number.MAX_SAFE_INTEGER + 1 }), RangeError);
+  assert.throws(() => targetStatus({ ...target, sets: unsafe }, [], [], '2026-12-02'), RangeError);
+  assert.deepEqual(validateSet({ kg: 0, reps: '9007199254740991' }), {
+    kg: 0,
+    reps: Number.MAX_SAFE_INTEGER,
+  });
+});
+
 test('gives each completed exercise session its total volume and underlying sets', () => {
   const workouts = [workout('one', '2026-11-30')];
   const benchSets = [set('s1', 'one', 45, 8), set('s2', 'one', 45, 8), set('s3', 'one', 45, 7)];

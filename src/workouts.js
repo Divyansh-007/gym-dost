@@ -1,22 +1,23 @@
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
-function formNumber(value) {
+function formNumber(value, syntax) {
   if (typeof value === 'number') return value;
-  if (typeof value === 'string' && value.trim() !== '') return Number(value);
-  return NaN;
+  if (typeof value !== 'string') return NaN;
+  const text = value.trim();
+  return syntax.test(text) ? Number(text) : NaN;
 }
 
 function positiveInteger(value, label) {
-  const number = formNumber(value);
-  if (!Number.isInteger(number) || number < 1) {
+  const number = formNumber(value, /^\d+$/);
+  if (!Number.isSafeInteger(number) || number < 1) {
     throw new RangeError(`${label} must be a positive whole number.`);
   }
   return number;
 }
 
 export function validateSet({ kg, reps }) {
-  const weight = formNumber(kg);
-  if (!Number.isFinite(weight) || weight < 0) {
+  const weight = formNumber(kg, /^(?:\d+(?:\.\d+)?|\.\d+)$/);
+  if (!Number.isFinite(weight) || weight < 0 || weight > Number.MAX_SAFE_INTEGER) {
     throw new RangeError('Weight must be zero or a positive number.');
   }
   return { kg: weight, reps: positiveInteger(reps, 'Reps') };
